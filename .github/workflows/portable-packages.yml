@@ -1,0 +1,32 @@
+name: Portable packages
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  launch:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macOS-arm64
+            runner: macos-15
+          - platform: macOS-x64
+            runner: macos-15-intel
+          - platform: Windows-x64
+            runner: windows-2025
+          - platform: Windows-arm64
+            runner: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build portable ZIP
+        run: python packaging/build.py ${{ matrix.platform }} dist
+      - name: Launch from extracted ZIP
+        run: python packaging/smoke.py dist/PolyglotLocal-v0.10.0-${{ matrix.platform }}.zip
