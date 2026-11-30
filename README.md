@@ -1,46 +1,70 @@
-# Polyglot Local
+# Polyglot Local V10
 
-![Version](https://img.shields.io/badge/version-0.9.0-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/version-0.10.0-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-A local-first, ChatGPT-powered Chrome translation extension for bilingual websites, video subtitles and selected images. Each user connects their own ChatGPT account. No centralized translation server is required.
+A local-first Chrome extension for translating web pages, YouTube / Netflix native subtitles, selected text, and image regions using **ChatGPT GPT only**. The extension uses the official Sign in with ChatGPT OAuth flow and a local Node.js companion service.
 
-**Development preview / 開發預覽版** · [繁體中文](README.zh-TW.md) · [Development history](docs/development-history.zh-TW.md)
+**Development preview / 開發預覽版** · [繁體中文](README.zh-TW.md) · [V10 specification](docs/V10_SPEC.md) · [Codex handoff](CODEX_V10_HANDOFF.md)
 
-## Features
+## V10 highlights
 
-- Bilingual, translated-only and original web page modes; smart article or full-page scope; viewport-first progressive rendering.
-- YouTube and Netflix native subtitle integration, timestamped subtitle acquisition, a rolling 120-second translation lookahead, optional live fallback, and playback-aware scheduling.
-- ChatGPT translation via official Sign in with ChatGPT, with separate model choices for web pages and subtitles.
-- Selected text and GPT-powered image-region translation. Image translation can use paid allowance; automatic manga typesetting is not included.
-- Persistent server-side translation cache (up to 12,000 entries), optional floating toolbar, and subtitle diagnostics.
+- **GPT-only runtime:** no Google Free, Google Cloud, Chrome on-device Translator, Gemini, Claude, external API key, or automatic provider fallback.
+- **Three independent model profiles:** Web translation, Video subtitle translation, and Image / comic translation each have their own model selection.
+- **Three independent reasoning controls:** each profile has its own `reasoning.effort` selection. Supported options are shown per model: None, Minimal, Low, Medium, High, and X-High. Unsupported options are hidden; “Model default” omits the parameter.
+- **Actual API wiring:** the selected reasoning effort is sent to the OpenAI Responses API request body. It is not merely a UI preference.
+- **V9 subtitle foundation retained:** YouTube and Netflix native subtitle capture paths, manual DevTools capture, timestamped cue parsing, rolling 120-second progressive pretranslation, live fallback, playback-aware scheduling, diagnostics, and native subtitle rendering.
+- Web page original / translated-only / bilingual modes, smart article / full-page scope, viewport-first translation, formatting-marker preservation, selection translation, image-region OCR / translation, multi-account OAuth, queue prioritization, cancellation, and persistent local cache.
 
 ## Installation
 
-1. Download this repository (Code → Download ZIP) and extract it. Install [Node.js 22+](https://nodejs.org/).
-2. In the project root run `node server/server.mjs`. Keep the terminal open and copy the displayed pairing code privately.
-3. Visit `chrome://extensions/`, enable Developer mode, click Load unpacked, and select the `extension/` directory.
-4. Open the extension options, enter the pairing code and save.
-5. Choose Continue with ChatGPT, sign in on the official OpenAI domain, grant eligible plan usage, refresh status and choose a model. Each user uses their own account and allowance.
-6. For video subtitles, reload the video page, enable native captions and choose bilingual or translated-only mode. Check subtitle diagnostics for acquired cues and ready-ahead count. See [detailed troubleshooting](docs/development-history.zh-TW.md).
+1. Extract the complete project. Install [Node.js 22 or newer](https://nodejs.org/). No `npm install` is required; runtime uses Node built-ins.
+2. From the project root, run `node server/server.mjs`. Keep the terminal open. The service binds only to `127.0.0.1:18765` and prints a local pairing code. Do not share the code.
+3. Open `chrome://extensions/`, enable Developer mode, choose **Load unpacked**, and select the `extension/` directory.
+4. Open the extension options, paste the local pairing code, and save it.
+5. Choose **Continue with ChatGPT**. Confirm that the sign-in page is on the official `auth.openai.com` domain and complete authorization. Return to the options page and refresh the connection status.
+6. Click **Get / refresh available models**. Select a model and reasoning effort separately for Web, Subtitle, and Image. For image translation, choose a model that supports image input.
+7. Reload YouTube / Netflix after loading the extension, enable the platform's native captions, and select bilingual or translated-only mode. Use subtitle diagnostics to inspect track acquisition and the number of translated cues ready ahead.
 
-## Compatibility and performance
+## Model and reasoning settings
 
-The project owner reports successful use on YouTube and Netflix with v0.9.0. This is not an independent compatibility certification; platform changes, languages, regional variants and video types can affect acquisition. Disney+, Prime Video, Apple TV+ and Max do not yet have dedicated adapters. No DRM circumvention is implemented.
+| Workload | Independent settings |
+| --- | --- |
+| Web pages and selected text | Model + reasoning effort |
+| YouTube / Netflix subtitles | Model + reasoning effort |
+| Selected image / comic region | Model + reasoning effort |
 
-The historical mock test measured 80 cached YouTube-style DOM cue updates: p95 0.60 ms, maximum 0.70 ms, zero translation requests for those cached cues. This is **not** network latency, cue-to-screen timing or a real platform benchmark. The 120-second lookahead is a scheduling target, not a guaranteed filled buffer. Unavailable future cues use optional live fallback and may be delayed.
+Reasoning effort is sent as `reasoning: { effort: "..." }` in the Responses API request. Model support differs. The catalogue's explicit capability metadata takes precedence; the application has conservative fallbacks for documented GPT families. Unknown models expose only the provider default instead of guessing. If a model does not support an effort, it is not offered in the selector.
 
-## Cost and privacy
+The six UI options are not guaranteed to appear for every model. For example, documented GPT-5.5 / GPT-5.6 / GPT-5.4 models do not expose `minimal`; GPT-6.2 Astra / Sol also reject `none` and do not expose `minimal`. The current API also defines `max`, but V10 intentionally does not expose it because it is outside the agreed V10 control set.
 
-Eligible ChatGPT plan usage is limited, may consume credits if permitted by the account, and is not unlimited. Do not rotate accounts to bypass usage limits. See [Privacy](PRIVACY.md) and [Security](SECURITY.md).
+## Subtitle behaviour and compatibility
 
-## Development
+V10 preserves the V9 subtitle acquisition and rendering implementation. The rolling 120-second lookahead is a scheduling target, not a guarantee that the entire future window is always filled. If a readable native subtitle track cannot be acquired, the optional live fallback can translate visible captions with additional delay. No DRM circumvention, video/audio extraction, cookie collection, or playback-manifest rewriting is implemented.
 
-Runtime uses Node built-ins without npm dependencies. Run `node --test tests/*.test.mjs` from the root. Browser mocks require Python, Playwright and Chromium; see [test instructions](CONTRIBUTING.md). [Historical test results](test-results.txt) distinguish mocked and live behavior.
+The project owner reported successful YouTube and Netflix use with V9. That report is not a guarantee for every video, language, region, account, or future platform change. Disney+, Prime Video, Apple TV+, and Max do not have dedicated adapters in this release.
 
-## Roadmap
+Historical V9 mock metrics are retained in `docs/v0.9.0-test-results.txt`; they are not V10 results and are not real-site latency benchmarks. V10 local integration and live-site verification are intentionally left for the user's Codex workflow. See `V10_TEST_PLAN.txt`.
 
-Disney+ and other platform adapters, reproducible live compatibility testing, subtitle style controls, easier local setup, OCR and document translation. No release dates promised.
+## Usage, privacy, and limitations
+
+- Each user authorizes their own ChatGPT account. ChatGPT plan usage is limited and may depend on plan, model, workspace, and account usage settings. If the account allows additional credits, requests may consume them. The application does not buy credits, use API keys, or switch providers automatically. Review ChatGPT Settings → Usage.
+- Higher reasoning effort can increase reasoning-token usage and latency. The effect depends on model, task, and account allowance.
+- Web text, selected text, subtitles, context, and selected image regions are sent to OpenAI only when the corresponding translation action is invoked. OpenAI service terms and data controls apply.
+- OAuth tokens are stored locally in `~/.polyglot-local/state.json`. Translation cache is stored locally in `~/.polyglot-local/translations-v4.json`. A legacy V9 `translations-v3.json` cache is not reused and is deleted when the user explicitly clears the cache. These files are not application-encrypted. The cache can contain translated content; clear it from the options page.
+- The service is loopback-only and requires a local pairing code. Do not expose it to a public network or share the pairing code / state file.
+- Image translation requires a vision-capable model. Manga text erasure and typesetting are not implemented.
+
+See [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md), and [V10 specification](docs/V10_SPEC.md).
+
+## Development and verification
+
+```bash
+node --test tests/*.test.mjs
+for f in extension/*.js server/*.mjs tests/*.mjs; do node --check "$f" || exit 1; done
+```
+
+The loopback integration test uses port `18765`; stop any running Polyglot Local service before running the test suite. Browser mock tests require Python, Playwright, and Chromium. See [CONTRIBUTING.md](CONTRIBUTING.md) and `V10_TEST_PLAN.txt`. The included `test-results.txt` is a handoff status, not a claim that V10 was deployed or tested against live ChatGPT / YouTube / Netflix in this environment.
 
 ## License and affiliation
 
-MIT. Independent project; not affiliated with OpenAI, YouTube, Netflix, Disney or Immersive Translate. Service usage remains subject to the applicable provider terms. See [LICENSE](LICENSE) and [references](docs/development-history.zh-TW.md).
+MIT. Independent project; not affiliated with OpenAI, ChatGPT, Google, YouTube, Netflix, Disney, or Immersive Translate. All service usage remains subject to the applicable provider terms.

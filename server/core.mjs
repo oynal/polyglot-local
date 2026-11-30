@@ -1,6 +1,59 @@
 import {createHash, createPublicKey, verify} from 'node:crypto';
 export const b64 = x => Buffer.from(x).toString('base64url');
 export const hash = x => b64(createHash('sha256').update(x).digest());
+
+export const REASONING_EFFORTS = Object.freeze(['none','minimal','low','medium','high','xhigh']);
+
+// Prefer explicit capability metadata supplied by the model catalogue. The
+// family fallback is deliberately conservative and only covers documented
+// OpenAI model families; unknown models use the provider default.
+export function supportedReasoningEfforts(model) {
+  const candidates = [
+    model?.supported_reasoning_efforts,
+    model?.reasoning_efforts,
+    model?.reasoning?.efforts,
+    model?.reasoning?.effort?.enum,
+    model?.reasoning?.effort?.values,
+    model?.reasoning_effort_options,
+    model?.capabilities?.reasoning_efforts,
+    model?.capabilities?.reasoning?.efforts,
+    model?.metadata?.supported_reasoning_efforts,
+  ];
+  const advertised = candidates.find(Array.isArray);
+  if (advertised) return [...new Set(advertised.filter(x => REASONING_EFFORTS.includes(x)))];
+
+  const id = String(model?.slug || model?.id || model?.model || model || '').toLowerCase();
+  if (/gpt-6\.2-(?:astra|sol)(?:-|$)/.test(id)) return ['low','medium','high','xhigh'];
+  if (/gpt-6\.1-sol(?:-|$)/.test(id)) return ['low','medium','high','xhigh'];
+  if (/gpt-6\.1-terra(?:-|$)|gpt-6(?:\.\d+)?-luna(?:-|$)/.test(id)) return ['none','low','medium','high','xhigh'];
+  if (/gpt-5\.4-pro(?:-|$)/.test(id)) return ['medium','high','xhigh'];
+  if (/gpt-5\.(?:2|4|5|6)(?:-|$)/.test(id)) return ['none','low','medium','high','xhigh'];
+  if (/^o[34](?:-|$)/.test(id)) return ['low','medium','high'];
+  return [];
+}
+
+export function normalizeReasoningEffort(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (!REASONING_EFFORTS.includes(value)) throw Error('不支援的推理強度設定');
+  return value;
+}
+
+export function buildResponsesPayload({model,input,instructions,reasoningEffort}) {
+  const payload = {model,input,instructions,store:false,stream:true};
+  const effort = normalizeReasoningEffort(reasoningEffort);
+  if (effort !== null) payload.reasoning = {effort};
+  return payload;
+}
+
+export function modelSupportsImage(model) {
+  const modalities = model?.input_modalities || model?.modalities || model?.capabilities?.input_modalities;
+  if (Array.isArray(modalities)) return modalities.some(x => ['image','image_url','input_image','vision'].includes(x));
+  if (typeof model?.supports_vision === 'boolean') return model.supports_vision;
+  if (typeof model?.capabilities?.vision === 'boolean') return model.capabilities.vision;
+  if (typeof model?.vision === 'boolean') return model.vision;
+  return null;
+}
+
 export function validateID(token, jwks, {issuer, client, nonce, now=Date.now()/1000}) {
   const p = token.split('.'); if(p.length!==3) throw Error('Invalid ID token');
   const [head, body] = p.slice(0,2).map(x=>JSON.parse(Buffer.from(x,'base64url')));
