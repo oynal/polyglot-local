@@ -23,7 +23,10 @@ jobs:
             runner: windows-11-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
       - name: Build portable ZIP
-        run: python3 packaging/build.py ${{ matrix.platform }} dist
+        run: python packaging/build.py ${{ matrix.platform }} dist
       - name: Launch from extracted ZIP
-        run: python3 packaging/smoke.py dist/PolyglotLocal-v0.10.0-${{ matrix.platform }}.zip
+        run: python packaging/smoke.py dist/PolyglotLocal-v0.10.0-${{ matrix.platform }}.zip
