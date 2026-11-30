@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "Polyglot Local",
+  "version": "0.9.0",
+  "description": "個人用 ChatGPT 翻譯：雙語網頁與原生字幕。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:18765/*",
+    "https://*.nflxvideo.net/*",
+    "https://*.netflix.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html",
+  "commands": {
+    "toggle-page": {
+      "suggested_key": {
+        "default": "Alt+A",
+        "mac": "Alt+A"
+      },
+      "description": "切換網頁翻譯／原文"
+    },
+    "full-page": {
+      "suggested_key": {
+        "default": "Alt+W",
+        "mac": "Alt+W"
+      },
+      "description": "翻譯全文"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.youtube.com/*",
+        "https://*.netflix.com/*"
+      ],
+      "js": [
+        "subtitle-bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "devtools_page": "devtools.html"
+}
