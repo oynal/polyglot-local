@@ -1,69 +1,98 @@
-# Polyglot Local V10
+# Polyglot Local V10.1
 
-![Version](https://img.shields.io/badge/version-0.10.0-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/version-0.10.1-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-A local-first Chrome extension for translating web pages, YouTube / Netflix native subtitles, selected text, and image regions using **ChatGPT GPT only**. The extension uses the official Sign in with ChatGPT OAuth flow and a local Node.js companion service.
+A local-first Chrome extension for bilingual web pages and YouTube / Netflix native subtitles, with three selectable engines for text translation: ChatGPT GPT, Google Free, and Chrome's on-device Translator API. Image / comic OCR remains GPT-powered.
 
-**Development preview / 開發預覽版** · [繁體中文](README.zh-TW.md) · [V10 specification](docs/V10_SPEC.md) · [Codex handoff](CODEX_V10_HANDOFF.md)
+**Development preview / 開發預覽版** · [繁體中文](README.zh-TW.md) · [V10.1 specification](docs/V10_SPEC.md) · [Codex handoff](CODEX_V10_1_HANDOFF.md)
 
-## V10 highlights
+## V10.1 highlights
 
-- **GPT-only runtime:** no Google Free, Google Cloud, Chrome on-device Translator, Gemini, Claude, external API key, or automatic provider fallback.
-- **Three independent model profiles:** Web translation, Video subtitle translation, and Image / comic translation each have their own model selection.
-- **Three independent reasoning controls:** each profile has its own `reasoning.effort` selection. Supported options are shown per model: None, Minimal, Low, Medium, High, and X-High. Unsupported options are hidden; “Model default” omits the parameter.
-- **Actual API wiring:** the selected reasoning effort is sent to the OpenAI Responses API request body. It is not merely a UI preference.
-- **V9 subtitle foundation retained:** YouTube and Netflix native subtitle capture paths, manual DevTools capture, timestamped cue parsing, rolling 120-second progressive pretranslation, live fallback, playback-aware scheduling, diagnostics, and native subtitle rendering.
-- Web page original / translated-only / bilingual modes, smart article / full-page scope, viewport-first translation, formatting-marker preservation, selection translation, image-region OCR / translation, multi-account OAuth, queue prioritization, cancellation, and persistent local cache.
+- **Independent page and subtitle providers:** choose ChatGPT GPT, Google Free, or Chrome Local separately for web-page and video-subtitle translation.
+- **GPT-only image OCR:** selected image / comic regions still use a vision-capable GPT model; free text engines do not pretend to provide OCR.
+- **Three independent GPT model profiles:** Web, Subtitle, and Image retain separate model selections and separate `reasoning.effort` settings.
+- **Google Free:** no API key or ChatGPT subscription is needed. It uses Google's public web translation endpoint, not the official paid Google Cloud Translation API. It may be rate-limited or changed without notice; text is sent to Google over HTTPS.
+- **Chrome Local:** uses the browser's built-in Translator API. A language model is downloaded on first use; after it is ready, translation runs on-device. Chrome 138+ desktop is the documented baseline; language-pair availability varies.
+- **No automatic paid fallback:** Google Free errors do not silently switch to GPT or consume ChatGPT usage.
+- **V9 subtitle foundation retained:** YouTube / Netflix native subtitle capture, manual DevTools capture, timestamped cue parsing, rolling 120-second progressive pretranslation, live fallback, playback-aware scheduling, diagnostics, and native subtitle rendering.
+
+## Provider matrix
+
+| Workload | GPT | Google Free | Chrome Local |
+| --- | --- | --- | --- |
+| Web pages / selected text | Yes | Yes | Yes |
+| YouTube / Netflix subtitles | Yes | Yes | Yes |
+| Image / comic OCR | Yes | No | No |
+| ChatGPT login required | Yes | No | No |
+| Translation text leaves device | To OpenAI | To Google | No, after model download |
 
 ## Installation
 
-1. Extract the complete project. Install [Node.js 22 or newer](https://nodejs.org/). No `npm install` is required; runtime uses Node built-ins.
-2. From the project root, run `node server/server.mjs`. Keep the terminal open. The service binds only to `127.0.0.1:18765` and prints a local pairing code. Do not share the code.
+1. Extract the complete project. Install [Node.js 22 or newer](https://nodejs.org/). No `npm install` is required.
+2. If using GPT or Google Free, run `node server/server.mjs` from the project root. Keep the terminal open. The companion service binds only to `127.0.0.1:18765` and prints a local pairing code.
 3. Open `chrome://extensions/`, enable Developer mode, choose **Load unpacked**, and select the `extension/` directory.
-4. Open the extension options, paste the local pairing code, and save it.
-5. Choose **Continue with ChatGPT**. Confirm that the sign-in page is on the official `auth.openai.com` domain and complete authorization. Return to the options page and refresh the connection status.
-6. Click **Get / refresh available models**. Select a model and reasoning effort separately for Web, Subtitle, and Image. For image translation, choose a model that supports image input.
-7. Reload YouTube / Netflix after loading the extension, enable the platform's native captions, and select bilingual or translated-only mode. Use subtitle diagnostics to inspect track acquisition and the number of translated cues ready ahead.
+4. If using GPT or Google Free, open extension options and save the local pairing code.
+5. If using GPT, choose **Continue with ChatGPT**. Confirm the sign-in page is on the official `auth.openai.com` domain and complete authorization.
+6. Open the extension popup and select a provider independently for Web and Video subtitles.
+7. For Chrome Local, select the source language and click **Prepare Chrome Local Translator**. The first use may download a language model. After preparation, page and subtitle translation can work without the companion service or ChatGPT login.
+8. For GPT, refresh the available model list and configure independent model / reasoning settings for Web, Subtitle, and Image. The image model must support image input.
+9. Reload YouTube / Netflix after loading the extension, enable native captions, and select bilingual or translated-only mode.
 
-## Model and reasoning settings
+## GPT model and reasoning settings
 
-| Workload | Independent settings |
-| --- | --- |
-| Web pages and selected text | Model + reasoning effort |
-| YouTube / Netflix subtitles | Model + reasoning effort |
-| Selected image / comic region | Model + reasoning effort |
+| Workload | Independent model | Independent reasoning effort |
+| --- | --- | --- |
+| Web pages and selected text | Yes | Yes |
+| Video subtitles | Yes | Yes |
+| Image / comic OCR | Yes | Yes |
 
-Reasoning effort is sent as `reasoning: { effort: "..." }` in the Responses API request. Model support differs. The catalogue's explicit capability metadata takes precedence; the application has conservative fallbacks for documented GPT families. Unknown models expose only the provider default instead of guessing. If a model does not support an effort, it is not offered in the selector.
+Reasoning effort is sent as `reasoning: { effort: "..." }` in the Responses API request. Model support differs. Explicit catalogue capability metadata takes precedence; conservative documented model-family fallbacks are used where available. Unknown models expose Model default only. Unsupported values are hidden. Higher effort can increase token usage and latency. ChatGPT plan usage is limited and depends on account / model allowances.
 
-The six UI options are not guaranteed to appear for every model. For example, documented GPT-5.5 / GPT-5.6 / GPT-5.4 models do not expose `minimal`; GPT-6.2 Astra / Sol also reject `none` and do not expose `minimal`. The current API also defines `max`, but V10 intentionally does not expose it because it is outside the agreed V10 control set.
+## Free engine limitations
+
+### Google Free
+
+- Uses `https://translate.googleapis.com/translate_a/single`, an unauthenticated public web endpoint. This is not the supported Google Cloud Translation API and has no Cloud API SLA.
+- No API key or ChatGPT subscription is required. The endpoint may rate-limit, block, or change without notice.
+- Text is sent to Google over HTTPS. Do not use for confidential or regulated content.
+- HTTP errors and rate limits are surfaced to the user. There is no automatic GPT / paid fallback.
+- The local Node.js companion service is required to call this endpoint from the extension.
+
+### Chrome Local
+
+- Uses the built-in `Translator` API. The documented baseline is Chrome 138+ on desktop; Chrome mobile is not supported by this API. Other browsers are not guaranteed.
+- Available language pairs depend on Chrome's downloaded model support. First use may download a model.
+- Once downloaded, translation runs on-device; translation text is not sent to Google or OpenAI.
+- Each tab needs to prepare the local translator. Changing the source or target language requires preparing it again.
+- It is a task-specific translation model, not a GPT reasoning model, and it does not provide image OCR.
 
 ## Subtitle behaviour and compatibility
 
-V10 preserves the V9 subtitle acquisition and rendering implementation. The rolling 120-second lookahead is a scheduling target, not a guarantee that the entire future window is always filled. If a readable native subtitle track cannot be acquired, the optional live fallback can translate visible captions with additional delay. No DRM circumvention, video/audio extraction, cookie collection, or playback-manifest rewriting is implemented.
+V10.1 preserves the V9 subtitle acquisition and rendering implementation. The rolling 120-second lookahead is a scheduling target, not a guarantee that the entire future window is always filled. If a readable native subtitle track cannot be acquired, the optional live fallback can translate visible captions with additional delay. No DRM circumvention, video/audio extraction, cookie collection, or playback-manifest rewriting is implemented.
 
 The project owner reported successful YouTube and Netflix use with V9. That report is not a guarantee for every video, language, region, account, or future platform change. Disney+, Prime Video, Apple TV+, and Max do not have dedicated adapters in this release.
 
-Historical V9 mock metrics are retained in `docs/v0.9.0-test-results.txt`; they are not V10 results and are not real-site latency benchmarks. V10 local integration and live-site verification are intentionally left for the user's Codex workflow. See `V10_TEST_PLAN.txt`.
-
 ## Usage, privacy, and limitations
 
-- Each user authorizes their own ChatGPT account. ChatGPT plan usage is limited and may depend on plan, model, workspace, and account usage settings. If the account allows additional credits, requests may consume them. The application does not buy credits, use API keys, or switch providers automatically. Review ChatGPT Settings → Usage.
-- Higher reasoning effort can increase reasoning-token usage and latency. The effect depends on model, task, and account allowance.
-- Web text, selected text, subtitles, context, and selected image regions are sent to OpenAI only when the corresponding translation action is invoked. OpenAI service terms and data controls apply.
-- OAuth tokens are stored locally in `~/.polyglot-local/state.json`. Translation cache is stored locally in `~/.polyglot-local/translations-v4.json`. A legacy V9 `translations-v3.json` cache is not reused and is deleted when the user explicitly clears the cache. These files are not application-encrypted. The cache can contain translated content; clear it from the options page.
-- The service is loopback-only and requires a local pairing code. Do not expose it to a public network or share the pairing code / state file.
-- Image translation requires a vision-capable model. Manga text erasure and typesetting are not implemented.
+- GPT requests use the user's own eligible ChatGPT authorization. The application does not use API keys, buy credits, or silently change providers.
+- Google Free sends only the requested text to Google's public endpoint when explicitly selected. It may be rate-limited.
+- Chrome Local performs translation on-device after its model is downloaded.
+- OAuth tokens are stored locally in `~/.polyglot-local/state.json`. The persistent translation cache is stored in `~/.polyglot-local/translations-v4.json`. These files are not application-encrypted. Cache entries can contain translated text; clear them from the options page.
+- The service is loopback-only and requires a local pairing code for GPT and Google Free. Do not expose it to a public network or share the pairing code / state file.
+- Image translation requires a vision-capable GPT model. Manga text erasure and typesetting are not implemented.
 
-See [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md), and [V10 specification](docs/V10_SPEC.md).
+See [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md), and [V10.1 specification](docs/V10_SPEC.md).
 
 ## Development and verification
 
 ```bash
 node --test tests/*.test.mjs
 for f in extension/*.js server/*.mjs tests/*.mjs; do node --check "$f" || exit 1; done
+python tests/local_mock.py
+python tests/browser_mock.py
 ```
 
-The loopback integration test uses port `18765`; stop any running Polyglot Local service before running the test suite. Browser mock tests require Python, Playwright, and Chromium. See [CONTRIBUTING.md](CONTRIBUTING.md) and `V10_TEST_PLAN.txt`. The included `test-results.txt` is a handoff status, not a claim that V10 was deployed or tested against live ChatGPT / YouTube / Netflix in this environment.
+The loopback integration test uses port `18765`; stop any already-running Polyglot Local service before running the test suite. Browser mocks require Python, Playwright, and Chromium. `test-results.txt` records the checks actually run in the authoring environment; live ChatGPT / Google / YouTube / Netflix verification must be recorded separately by the user / Codex.
 
 ## License and affiliation
 

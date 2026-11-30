@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Polyglot Local",
-  "version": "0.10.0",
-  "description": "ChatGPT GPT 專用翻譯：網頁、YouTube／Netflix 原生字幕與圖片翻譯，三組獨立模型及推理強度。",
+  "version": "0.10.1",
+  "description": "GPT、Google 免費與 Chrome 本機翻譯：網頁及 YouTube／Netflix 字幕，另含 GPT 圖片翻譯。",
   "permissions": [
     "activeTab",
     "scripting",

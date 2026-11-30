@@ -10,7 +10,7 @@ from urllib.request import urlopen
 import zipfile
 
 source = Path(__file__).resolve().parent.parent
-version = "0.10.0"
+version = "0.10.1"
 node_version = "22.23.5"
 platforms = {
     "macOS-arm64": ("macOS", "darwin", "arm64"),
@@ -98,9 +98,11 @@ with tempfile.TemporaryDirectory(prefix="polyglot-package-") as temporary:
 2. Double-click {launcher_name}. Leave its window open.
 3. In Google Chrome open chrome://extensions/. Enable Developer mode.
    Click Load unpacked and select this folder's extension directory.
-4. Open Polyglot Local settings, enter the pairing code shown by the
-   local service, and choose Continue with ChatGPT. After authorization,
-   choose your models. Use your own account and eligible plan allowance.
+4. For GPT or Google Free, enter the local pairing code in settings.
+   For GPT, choose Continue with ChatGPT and after authorization,
+   choose your models for GPT translation. Google Free needs local pairing
+   but no ChatGPT account. Chrome Local requires a supported Chrome
+   language model and can run without the companion service.
 
 Use the same extracted path for upgrades, or Chrome can create a second
 extension with separate settings. Stop the local service with Ctrl+C.

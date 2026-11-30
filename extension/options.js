@@ -8,7 +8,7 @@ const groups=[
 const effortLabels={none:'None（不進行推理）',minimal:'Minimal（極低）',low:'Low（低）',medium:'Medium（中）',high:'High（高）',xhigh:'X-High（極高）'};
 async function send(type,extra={}){const r=await chrome.runtime.sendMessage({type,...extra});if(r?.error)throw Error(r.error);return r;}
 function say(t){$('#status').textContent=t;}
-async function update(){const r=await send('status');say((r.connected?`帳號：${r.email}\n${r.sharing?'已授權使用 ChatGPT 訂閱額度':'尚未授權使用 ChatGPT 額度'}`:'尚未登入 ChatGPT')+(r.authError?'\n'+r.authError:''));$('#accounts').replaceChildren(new Option('選擇帳號',''),...r.profiles.map(p=>new Option(`${p.email} · ${p.id.slice(-6)}`,p.id)));$('#accounts').value=r.active||'';}
+async function update(){let r;try{r=await send('status');}catch(e){say('本機服務尚未連線。若只使用 Chrome 本機翻譯，可忽略此訊息；使用 GPT 或 Google 免費翻譯時，請啟動 Node 服務並設定配對碼。');$('#accounts').replaceChildren(new Option('無法連線',''));return;}say((r.connected?`帳號：${r.email}\n${r.sharing?'已授權使用 ChatGPT 訂閱額度':'尚未授權使用 ChatGPT 額度'}`:'尚未登入 ChatGPT')+(r.authError?'\n'+r.authError:''));$('#accounts').replaceChildren(new Option('選擇帳號',''),...r.profiles.map(p=>new Option(`${p.email} · ${p.id.slice(-6)}`,p.id)));$('#accounts').value=r.active||'';}
 async function wrap(fn){try{await fn();}catch(e){say(e.message);}}
 function findModel(id){return catalogue.find(m=>m.id===id);}
 function setEffortOptions(group,selected){

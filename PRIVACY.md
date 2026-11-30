@@ -1,15 +1,16 @@
-# Privacy notice / 隱私說明 — V10
+# Privacy notice / 隱私說明 — V10.1
 
-Polyglot Local V10 is a local-first Chrome extension. Its only translation provider is ChatGPT GPT through the official Sign in with ChatGPT OAuth flow and the OpenAI Responses API. It does not use Google translation endpoints, Google Cloud Translation, Chrome on-device translation, Gemini, Claude, or user-supplied API keys.
+Polyglot Local V10.1 is a local-first Chrome extension. Web-page and video-subtitle translation can use one of three user-selected engines: ChatGPT GPT, Google Free, or Chrome's on-device Translator API. Image / comic OCR remains GPT-only.
 
-- Page text and selected text are sent to OpenAI only when the user starts page or selection translation.
-- Subtitle text is temporarily captured in the active YouTube / Netflix page context. It is sent to OpenAI only when subtitle translation is enabled.
-- The user-selected image region is sent to OpenAI for image translation when the image command is invoked. A vision-capable model is required.
-- The local companion service binds only to `127.0.0.1:18765` and requires the extension's pairing code. Do not expose it to a public network.
-- OAuth account metadata and credentials are stored in `~/.polyglot-local/state.json`. The V10 persistent translation cache is stored in `~/.polyglot-local/translations-v4.json`. A legacy V9 `translations-v3.json` file, if present, is not read by V10; it is removed when the user explicitly chooses Clear cache. These files are local and are not application-encrypted. Cache entries include translated text and may contain sensitive content.
+- **GPT:** page text, selected text, subtitles, and selected image regions are sent to OpenAI only when the user selects GPT and invokes the corresponding translation action. OAuth credentials and account metadata are stored locally in `~/.polyglot-local/state.json`.
+- **Google Free:** only the text submitted for translation is sent over HTTPS to `translate.googleapis.com` when the user explicitly selects Google Free. This is an unauthenticated public web endpoint, not the official paid Google Cloud Translation API. It may be rate-limited or changed without notice. No cookies, ChatGPT tokens, or page URLs are intentionally attached. Do not use it for confidential or regulated content.
+- **Chrome Local:** the built-in Translator API downloads language model data as needed. Once the model is available, the text to translate is processed on-device and is not sent to Google or OpenAI by the translation operation. Language pair availability is controlled by Chrome.
+- **No automatic provider fallback:** a Google Free failure does not trigger GPT or another paid provider. A Chrome Local unsupported language pair fails visibly rather than silently sending text to a cloud provider.
+- The local companion service binds only to `127.0.0.1:18765` and requires the extension pairing code. It is used for GPT and Google Free. Chrome Local page / subtitle translation can run without the companion service or ChatGPT login.
+- The V10.1 persistent translation cache is stored in `~/.polyglot-local/translations-v4.json`. It is local and not application-encrypted. Cache entries may contain translated text. Clear it from the options page.
 - The extension stores the local pairing code and preferences in Chrome storage. It does not read ChatGPT web cookies.
-- The V10 model settings are stored independently for Web, Subtitle, and Image translation. The selected reasoning effort is sent to the Responses API as `reasoning.effort`; choosing Model default omits the parameter.
-- There is no deliberate application telemetry. OpenAI's service privacy policy, retention rules, account controls, and applicable terms govern requests sent to OpenAI.
+- GPT model settings are stored independently for Web, Subtitle, and Image translation. The selected reasoning effort is sent to the Responses API as `reasoning.effort`; choosing Model default omits the parameter.
+- There is no deliberate application telemetry. Provider privacy policies, retention rules, account controls, and applicable terms govern requests sent to OpenAI or Google.
 
 To clear the translation cache, use the options page. To remove local OAuth data, stop the companion service and remove `~/.polyglot-local/` after signing out. Signing out attempts provider revocation; verify access in your ChatGPT account settings if needed.
 
@@ -18,4 +19,5 @@ To clear the translation cache, use the options page. To remove local OAuth data
 - [OpenAI Privacy Policy](https://openai.com/policies/privacy-policy/)
 - [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source)
 - [Responses API — create a model response](https://developers.openai.com/api/reference/resources/responses/methods/create)
-- [Reasoning models and reasoning effort](https://developers.openai.com/api/docs/guides/reasoning)
+- [Chrome built-in AI APIs](https://developer.chrome.com/docs/ai/built-in-apis)
+- [Chrome Translator API](https://developer.chrome.com/docs/ai/translator-api)
