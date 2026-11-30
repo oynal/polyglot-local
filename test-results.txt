@@ -1,127 +1,16 @@
-Polyglot Local v0.9.0 — 2026-11-30
-All test data mocked. Real YouTube navigation blocked by environment policy (ERR_BLOCKED_BY_ADMINISTRATOR); no live Netflix account test. No actual DevTools API browser-integration verification.
+Polyglot Local V10 — Test status
+Version: 0.10.0
+Prepared: 2026-12-01
 
-TAP version 13
-# Subtest: PKCE SHA256 known vector
-ok 1 - PKCE SHA256 known vector
-  ---
-  duration_ms: 1.060434
-  type: 'test'
-  ...
-# Subtest: OIDC valid signature and claims
-ok 2 - OIDC valid signature and claims
-  ---
-  duration_ms: 1.730762
-  type: 'test'
-  ...
-# Subtest: OIDC rejects incorrect nonce/audience/expiration/signature
-ok 3 - OIDC rejects incorrect nonce/audience/expiration/signature
-  ---
-  duration_ms: 2.274079
-  type: 'test'
-  ...
-# Subtest: translation arrays enforce count and nonempty strings
-ok 4 - translation arrays enforce count and nonempty strings
-  ---
-  duration_ms: 1.169298
-  type: 'test'
-  ...
-# Subtest: SSE streaming parses UTF-8 fragments and terminal completion
-ok 5 - SSE streaming parses UTF-8 fragments and terminal completion
-  ---
-  duration_ms: 1.076989
-  type: 'test'
-  ...
-# Subtest: SSE rejects missing terminal event and late limit error
-ok 6 - SSE rejects missing terminal event and late limit error
-  ---
-  duration_ms: 1.143719
-  type: 'test'
-  ...
-# Subtest: incremental JSON segments emitted before completion across every character split
-ok 7 - incremental JSON segments emitted before completion across every character split
-  ---
-  duration_ms: 1.858404
-  type: 'test'
-  ...
-# Subtest: stream emits first item before closing array
-ok 8 - stream emits first item before closing array
-  ---
-  duration_ms: 0.288103
-  type: 'test'
-  ...
-# Subtest: Google free request splits long Unicode text safely; no credentials
-ok 9 - Google free request splits long Unicode text safely; no credentials
-  ---
-  duration_ms: 48.714096
-  type: 'test'
-  ...
-# Subtest: Google free parses split translation and refuses empty or rate-limited response
-ok 10 - Google free parses split translation and refuses empty or rate-limited response
-  ---
-  duration_ms: 0.860453
-  type: 'test'
-  ...
-# Subtest: Google Cloud explicit key, ordered batch and HTML entity decoding
-ok 11 - Google Cloud explicit key, ordered batch and HTML entity decoding
-  ---
-  duration_ms: 1.620256
-  type: 'test'
-  ...
-# Subtest: subtitle batches preserve order and reduce requests; malformed separators fall back
-ok 12 - subtitle batches preserve order and reduce requests; malformed separators fall back
-  ---
-  duration_ms: 2.88008
-  type: 'test'
-  ...
-# Subtest: loopback service: pairing, origin restriction, OAuth request, unauthenticated inference
-ok 13 - loopback service: pairing, origin restriction, OAuth request, unauthenticated inference
-  ---
-  duration_ms: 243.083299
-  type: 'test'
-  ...
-1..13
-# tests 13
-# suites 0
-# pass 13
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 372.321319
-=== bridge_mock.py
-PASS: youtube timed subtitle adapter (mock response)
-PASS: netflix timed subtitle adapter (mock response)
-=== v7_mock.py
-PASS: pre-activation manifest capture, selected-language CDN fetch, future TTML ticks parsed
-PASS: live cue renders during playback without pause; native root centered within 1 px; no automatic panel
-PASS: closed toolbar and progress panel stay hidden through later translation actions
-PASS: stop restores original text and native positioning
-=== browser_mock.py
-PASS: smart page bilingual output and content scope
-PASS: three page modes, original node identity, cached switching
-PASS: newly inserted dynamic paragraph translated
-PASS: full page scope
-PASS: near-term track translated, playback uninterrupted, no separate subtitle overlay
-PASS: native three modes, restored text, no repeated requests
-PASS: next native subtitle uses pretranslated text without a network request
-PASS: 80 cached native cue changes, no network calls; mutation-to-observed DOM p95=0.60ms, max=0.70ms; internal diagnostic p95=0.2ms
-PASS: unmatched subtitle remains original, no late or stale translation
-PASS: seek reprioritizes future subtitle outside initial 120s window
-PASS: clear restores original page and subtitles
-PASS: native HTML5 future cues edited in place and restored
-=== stop_mock.py
-PASS: Netflix native DOM fallback, stop restores text/status and blocks next cue
-PASS: stop while preferences pending prevents new network request
-PASS: in-flight stream cancelled, stale result ignored
-PASS: strict pre-read-only mode never sends live fallback
-=== local_mock.py
-PASS: Chrome local model preparation, no remote call, display switching and clearing (mock model)
-=== v9_mock.py
-PASS: empty metadata response reported; actual native SRV3 response parsed with future timestamps
-PASS: user-opened YouTube transcript panel parsed ahead of playback
-PASS: DevTools raw WebVTT ingestion into normal timeline
-=== capture_mock.py
-PASS: DevTools opt-in, scoped subtitle-only capture, query redaction, stop prevents capture
-=== JavaScript syntax
-PASS: JavaScript syntax
+Checks actually run in the authoring environment:
+- `node --check extension/*.js server/*.mjs tests/*.mjs`: PASS (all JavaScript / MJS syntax checks).
+- `node --test tests/core.test.mjs`: PASS (11 tests, 11 passed, 0 failed).
+
+Not run in this authoring session; Codex must run and record actual results:
+- `node --test tests/*.test.mjs` (includes the local loopback service integration test).
+- Full local companion-service deployment and Chrome extension installation.
+- Authorized ChatGPT model catalogue retrieval or live Responses API requests.
+- Browser Playwright mocks.
+- Live YouTube / Netflix subtitle acquisition and playback checks.
+
+Do not treat the V9 historical results in `docs/v0.9.0-test-results.txt` as V10 test results. Codex must append actual environment versions, commands, pass / fail / skipped counts, and sanitized diagnostics after execution.

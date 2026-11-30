@@ -1,16 +1,21 @@
-# Privacy notice / 隱私說明
+# Privacy notice / 隱私說明 — V10
 
-Polyglot Local v0.9.0 runs an extension and, a local companion service. There is no maintainer-operated account database or translation server in this version. This is a technical privacy notice for the GitHub preview, not a Chrome Web Store compliance certification.
+Polyglot Local V10 is a local-first Chrome extension. Its only translation provider is ChatGPT GPT through the official Sign in with ChatGPT OAuth flow and the OpenAI Responses API. It does not use Google translation endpoints, Google Cloud Translation, Chrome on-device translation, Gemini, Claude, or user-supplied API keys.
 
-- On user-requested translation, page text, caption text and contextual text may be sent to OpenAI; selected image regions may be sent to OpenAI for image translation. OpenAI privacy policies and retention rules apply.
-- The local OAuth service stores account metadata and credentials in `~/.polyglot-local/state.json`. The translation cache resides in the same directory. These are local files, not encrypted by the application; Unix permissions restrict newly created credential files. Extension preferences and pairing information reside in Chrome storage.
-- The optional DevTools panel reads matching caption responses on the inspected tab when manually enabled. It is not intended to collect cookies or signed URL parameters. Caption contents may subsequently be translated using ChatGPT.
-- Use the options page to clear translation cache or sign out. Stop the companion service and remove its local data directory if you wish to remove remaining local data, then uninstall the extension. Signing out attempts provider revocation; verify access in your provider account if necessary.
-- Do not publish credentials, logs with secrets, or private translated text in issue reports. There is no application telemetry deliberately added by this project.
+- Page text and selected text are sent to OpenAI only when the user starts page or selection translation.
+- Subtitle text is temporarily captured in the active YouTube / Netflix page context. It is sent to OpenAI only when subtitle translation is enabled.
+- The user-selected image region is sent to OpenAI for image translation when the image command is invoked. A vision-capable model is required.
+- The local companion service binds only to `127.0.0.1:18765` and requires the extension's pairing code. Do not expose it to a public network.
+- OAuth account metadata and credentials are stored in `~/.polyglot-local/state.json`. The V10 persistent translation cache is stored in `~/.polyglot-local/translations-v4.json`. A legacy V9 `translations-v3.json` file, if present, is not read by V10; it is removed when the user explicitly chooses Clear cache. These files are local and are not application-encrypted. Cache entries include translated text and may contain sensitive content.
+- The extension stores the local pairing code and preferences in Chrome storage. It does not read ChatGPT web cookies.
+- The V10 model settings are stored independently for Web, Subtitle, and Image translation. The selected reasoning effort is sent to the Responses API as `reasoning.effort`; choosing Model default omits the parameter.
+- There is no deliberate application telemetry. OpenAI's service privacy policy, retention rules, account controls, and applicable terms govern requests sent to OpenAI.
+
+To clear the translation cache, use the options page. To remove local OAuth data, stop the companion service and remove `~/.polyglot-local/` after signing out. Signing out attempts provider revocation; verify access in your ChatGPT account settings if needed.
 
 ## Provider references
 
-- [OpenAI privacy policy](https://openai.com/policies/privacy-policy/)
-- [Chrome Translator API](https://developer.chrome.com/docs/ai/translator-api)
-
-This notice should be reviewed and updated by the maintainer before public store publication.
+- [OpenAI Privacy Policy](https://openai.com/policies/privacy-policy/)
+- [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source)
+- [Responses API — create a model response](https://developers.openai.com/api/reference/resources/responses/methods/create)
+- [Reasoning models and reasoning effort](https://developers.openai.com/api/docs/guides/reasoning)
