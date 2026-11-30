@@ -21,4 +21,5 @@ with sync_playwright() as p:
     page.evaluate('''()=>window.postMessage({type:'PL_CAPTURE_BODY',route:location.href,url:'https://a.nflxvideo.net/subtitle',raw:'WEBVTT\\n\\n00:00:01.000 --> 00:00:03.000\\nHello\\n\\n00:00:20.000 --> 00:00:22.000\\nFuture'},'*')''')
     page.wait_for_function("tracks.some(t=>t.source==='DevTools 原生回應'&&t.cues[1]?.start===20)")
     print('PASS: DevTools raw WebVTT ingestion into normal timeline')
+    page.close()
     b.close()

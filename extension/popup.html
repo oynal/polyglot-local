@@ -2,12 +2,23 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Polyglot Local V10</title>
+<title>Polyglot Local V10.1</title>
 <link rel="stylesheet" href="ui.css">
 <body class="popup">
-<header><div class="mark">P</div><div><h1>Polyglot Local</h1><small>ChatGPT GPT 專用 · V10</small></div></header>
+<header><div class="mark">P</div><div><h1>Polyglot Local</h1><small>GPT + 免費翻譯 · V10.1</small></div></header>
 <div id="status" class="notice">正在檢查本機服務與 ChatGPT 授權…</div>
 <label>目標語言<select id="target"><option value="zh-TW">繁體中文（台灣）</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></label>
+<section class="compact engine-settings">
+  <h2>翻譯引擎</h2>
+  <label>網頁翻譯引擎<select id="pageEngine"><option value="gpt">ChatGPT GPT（訂閱）</option><option value="google-free">Google 免費翻譯（非正式介面）</option><option value="chrome-local">Chrome 本機翻譯（免費）</option></select></label>
+  <label>影片字幕翻譯引擎<select id="subtitleEngine"><option value="gpt">ChatGPT GPT（訂閱）</option><option value="google-free">Google 免費翻譯（非正式介面）</option><option value="chrome-local">Chrome 本機翻譯（免費）</option></select></label>
+  <div id="localSetup" hidden>
+    <label>Chrome 本機翻譯原文語言<select id="localSource"><option value="en">英文</option><option value="ko">韓文</option><option value="ja">日文</option><option value="zh">簡體中文</option><option value="zh-Hant">繁體中文</option><option value="fr">法文</option><option value="de">德文</option><option value="es">西班牙文</option></select></label>
+    <button data-cmd="prepareLocal">準備 Chrome 本機翻譯</button>
+    <small>首次使用會下載語言模型；下載完成後可離線翻譯。每個分頁需準備一次。</small>
+  </div>
+  <small>網頁與字幕可各自選擇引擎。Google 免費介面可能限流或變更；Chrome 本機支援的語言組合依瀏覽器而異。圖片／漫畫 OCR 目前固定使用 GPT。</small>
+</section>
 <section class="compact">
   <h2>網頁翻譯</h2>
   <div class="seg" data-kind="page"><button data-mode="original">原文</button><button data-mode="translated">僅譯文</button><button data-mode="bilingual">雙語</button></div>
@@ -29,7 +40,7 @@
 <button data-cmd="clear">清除翻譯與字幕</button>
 <hr>
 <button id="settings">帳號、三組模型與推理強度設定</button>
-<small>所有雲端翻譯均使用 ChatGPT GPT。網頁、字幕、圖片各自使用獨立模型及推理強度；圖片模型需支援影像輸入。ChatGPT 額度有限，較高推理強度可能增加等待時間與用量。</small>
+<small>選擇 GPT 時，網頁、字幕、圖片各自使用獨立模型及推理強度。Google 免費翻譯會將文字傳送至 Google；Chrome 本機翻譯在語言模型下載後於裝置內處理。圖片／漫畫 OCR 固定使用 GPT，可能消耗 ChatGPT 額度。</small>
 <script src="popup.js"></script>
 </body>
 </html>

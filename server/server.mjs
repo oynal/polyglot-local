@@ -1,5 +1,6 @@
 import http from 'node:http';
 import {randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
+import {freeTranslate,freeSubtitleBatch} from './google.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,8 +44,46 @@ function persist(){try{while(disk.size>12000)disk.delete(disk.keys().next().valu
 let activeJobs=0,normalJobs=0,liveJobs=0;const waiting=[];
 function drain(){for(let i=0;i<waiting.length&&activeJobs<4;){const j=waiting[i];if(j.signal.aborted){waiting.splice(i,1);j.reject(Error('Cancelled'));continue;}if((j.live&&liveJobs>=2)||(!j.live&&activeJobs>=3)||(!j.urgent&&normalJobs>=2)){i++;continue;}waiting.splice(i,1);activeJobs++;if(j.live)liveJobs++;if(!j.urgent)normalJobs++;j.resolve(()=>{activeJobs--;if(j.live)liveJobs--;if(!j.urgent)normalJobs--;drain();});}}
 function slot(priority,signal){return new Promise((resolve,reject)=>{if(waiting.length>=48)return reject(Error('翻譯佇列已滿'));const live=priority==='live',urgent=live||priority==='urgent';const j={urgent,live,signal,resolve,reject};if(live)waiting.unshift(j);else if(urgent){const index=waiting.findIndex(x=>!x.urgent);if(index<0)waiting.push(j);else waiting.splice(index,0,j);}else waiting.push(j);signal.addEventListener('abort',drain,{once:true});drain();});}
+async function googleBatch(x,emit,signal){
+  const items=x.items;
+  if(x.engine!=='google-free'||!['zh-TW','en','ja','ko'].includes(x.target)||!Array.isArray(items)||!items.length||items.length>20||!items.every(t=>typeof t==='string'&&t.length>0&&t.length<=6000)||items.join('').length>16000)throw Error('無效 Google 免費翻譯請求');
+  const kind=x.kind==='subtitle'?'subtitle':'page';
+  const keys=items.map(t=>hash(JSON.stringify(['v10.1-google-free',x.target,kind,t])));
+  const missing=[];
+  keys.forEach((key,i)=>{if(disk.has(key))emit({index:i,text:disk.get(key),cached:true});else missing.push(i);});
+  if(!missing.length)return;
+  const release=await slot(x.priority,signal);
+  try{
+    signal.throwIfAborted();
+    const actual=missing.filter(i=>{if(!disk.has(keys[i]))return true;emit({index:i,text:disk.get(keys[i]),cached:true});return false;});
+    if(!actual.length)return;
+    const finish=(i,text)=>{signal.throwIfAborted();if(typeof text!=='string'||!text.trim())throw Error('Google 免費翻譯回傳空白');disk.set(keys[i],text);emit({index:i,text});};
+    if(kind==='subtitle'&&actual.length>1){
+      const result=await freeSubtitleBatch(actual.map(i=>items[i]),x.target,signal);
+      actual.forEach((i,j)=>finish(i,result[j]));
+    }else{
+      let next=0,failed=null;
+      const worker=async()=>{while(next<actual.length&&!failed&&!signal.aborted){const i=actual[next++];try{finish(i,await freeTranslate(items[i],x.target,signal));}catch(error){failed=error;}}};
+      await Promise.all([worker(),worker()]);
+      if(failed)throw failed;
+    }
+    persist();
+  }finally{release();}
+}
+async function googleStream(x,res){
+  const controller=new AbortController();
+  res.on('close',()=>controller.abort());
+  res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store'});
+  const emit=value=>{if(!res.destroyed)res.write(JSON.stringify(value)+'\n');};
+  try{await googleBatch(x,emit,controller.signal);emit({done:true});}
+  catch(error){emit({error:String(error.message||'Google 免費翻譯失敗').slice(0,400)});}
+  finally{res.end();}
+}
+
 async function streamTranslate(x,res){
-  if(x.engine&&x.engine!=='gpt')throw Error('V10 僅支援 ChatGPT GPT 引擎');
+  const engine=x.engine||'gpt';
+  if(engine==='google-free')return googleStream(x,res);
+  if(engine!=='gpt')throw Error('不支援的翻譯引擎；Chrome 本機翻譯由瀏覽器直接處理');
   const target=({'zh-TW':'台灣繁體中文','en':'English','ja':'日本語','ko':'한국어'})[x.target];
   const items=x.items;
   if(!target||typeof x.model!=='string'||!x.model||x.model.length>200||!Array.isArray(items)||!items.length||items.length>20||!items.every(t=>typeof t==='string'&&t.length>0&&t.length<=6000)||items.join('').length>16000)throw Error('無效翻譯批次／模型');
@@ -83,7 +122,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.headers.host!==`127.0.0.1:${PORT}`)return page(res,403,'Invalid host');
     const u=new URL(req.url,BASE);
     if(u.pathname==='/auth/callback'&&req.method==='GET')return await callback(u,res);
-    if(u.pathname==='/'&&req.method==='GET')return page(res,200,'Polyglot Local V10 正在執行。請使用 Chrome 擴充功能。');
+    if(u.pathname==='/'&&req.method==='GET')return page(res,200,'Polyglot Local V10.1 正在執行。請使用 Chrome 擴充功能。');
     const origin=req.headers.origin;
     if(origin&&!/^chrome-extension:\/\/[a-p]{32}$/.test(origin))return json(res,403,{error:'Invalid origin'});
     if(origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Headers','Content-Type, X-Polyglot-Key');res.setHeader('Access-Control-Allow-Methods','POST, GET, OPTIONS');}
@@ -92,7 +131,7 @@ const server=http.createServer(async(req,res)=>{
     if(u.pathname==='/status'&&req.method==='GET')return json(res,200,{connected:!!active()?.access_token,sharing:sharing(active()),email:active()?.email||'',active:db.active,profiles:Object.values(db.profiles).map(p=>({id:p.client_id,email:p.email})),authError});
     if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});
     const x=await body(req);
-    if(x.engine&&x.engine!=='gpt')return json(res,400,{error:'V10 僅支援 ChatGPT GPT 引擎'});
+    if(x.engine&&!['gpt','google-free'].includes(x.engine))return json(res,400,{error:'不支援的翻譯引擎；Chrome 本機翻譯由瀏覽器直接處理'});
     if(u.pathname==='/auth/start')return json(res,200,{url:startAuth(!!x.add)});
     if(u.pathname==='/auth/select'){
       if(!db.profiles[x.id]||refreshing)throw Error('無法切換帳號');
@@ -108,6 +147,12 @@ const server=http.createServer(async(req,res)=>{
     if(u.pathname==='/translate/stream')return await streamTranslate(x,res);
     if(u.pathname==='/models')return json(res,200,{models:await models()});
     if(!['/translate','/image'].includes(u.pathname))return json(res,404,{error:'Not found'});
+    if(u.pathname==='/image'&&x.engine&&x.engine!=='gpt')throw Error('圖片／漫畫 OCR 翻譯目前需要 ChatGPT GPT 模型');
+    if(u.pathname==='/translate'&&x.engine==='google-free'){
+      const controller=new AbortController();res.on('close',()=>controller.abort());const translations=[];
+      await googleBatch(x,value=>{if(Number.isInteger(value.index))translations[value.index]=value.text;},controller.signal);
+      return json(res,200,{translations,engine:'google-free'});
+    }
     if(typeof x.model!=='string'||!x.model||x.model.length>200)throw Error('請先選擇模型');
     const reasoningEffort=x.reasoningEffort??'';
     if(reasoningEffort!==''&&!REASONING_EFFORTS.includes(reasoningEffort))throw Error('不支援的推理強度設定');

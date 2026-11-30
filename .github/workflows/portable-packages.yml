@@ -29,4 +29,4 @@ jobs:
       - name: Build portable ZIP
         run: python packaging/build.py ${{ matrix.platform }} dist
       - name: Launch from extracted ZIP
-        run: python packaging/smoke.py dist/PolyglotLocal-v0.10.0-${{ matrix.platform }}.zip
+        run: python packaging/smoke.py dist/PolyglotLocal-v0.10.1-${{ matrix.platform }}.zip

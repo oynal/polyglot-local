@@ -1,16 +1,30 @@
-Polyglot Local V10 — Test status
-Version: 0.10.0
+Polyglot Local V10.1 — Test status
+Version: 0.10.1
 Prepared: 2026-12-01
 
 Checks actually run in the authoring environment:
-- `node --check extension/*.js server/*.mjs tests/*.mjs`: PASS (all JavaScript / MJS syntax checks).
-- `node --test tests/core.test.mjs`: PASS (11 tests, 11 passed, 0 failed).
+- JavaScript / MJS syntax checks (`node --check` for extension/*.js, server/*.mjs, tests/*.mjs): PASS.
+- Node test suite (`node --test tests/*.test.mjs`): PASS, 16 tests passed, 0 failed.
+- Google Free tests: PASS (Unicode chunking, explicit credential omission, parse validation, HTTP 429 surfacing, subtitle cue order / damaged-marker fallback).
+- Loopback server integration: PASS using a test-only mocked Google fetch (pairing, origin validation, Google Free without ChatGPT OAuth, provider-specific cache, subtitle route, rate-limit error, GPT authorization guard, unsupported-provider guard, image OCR restriction).
+- `tests/bridge_mock.py`: PASS (2 YouTube / Netflix bridge assertions).
+- `tests/browser_mock.py`: PASS (page modes, dynamic page content, subtitle timeline / rendering / cache / stop regressions).
+- `tests/capture_mock.py`: PASS (opt-in DevTools capture and stop behaviour).
+- `tests/local_mock.py`: PASS (Chrome Local preparation, no remote call, page display modes, clear; mocked Translator API).
+- `tests/popup_mock.py`: PASS (independent provider selectors, V9 `zh-Hans` setting migration, Chrome Local setup visibility).
+- `tests/stop_mock.py`: PASS (stop, pending preferences, cancellation, strict pre-read behaviour).
+- `tests/v7_mock.py`: PASS (subtitle rendering and UI regressions).
+- `tests/v9_mock.py`: 3 mock assertions printed PASS, but the Playwright process did not exit cleanly within the authoring tool timeout after browser teardown. Treat teardown as inconclusive and rerun in Codex; do not count it as a clean process exit.
 
-Not run in this authoring session; Codex must run and record actual results:
-- `node --test tests/*.test.mjs` (includes the local loopback service integration test).
-- Full local companion-service deployment and Chrome extension installation.
-- Authorized ChatGPT model catalogue retrieval or live Responses API requests.
-- Browser Playwright mocks.
-- Live YouTube / Netflix subtitle acquisition and playback checks.
+Not run in this authoring session; Codex / user must run:
+- Clean rerun of `tests/v9_mock.py` and the full browser-mock suite in the target environment.
+- Live Google Free endpoint request / real rate-limit behaviour.
+- Real Chrome Translator API availability, language model download, and live language-pair translation.
+- ChatGPT OAuth / authorized model catalogue / real Responses requests.
+- Local installation in the user's Chrome profile.
+- Live YouTube and Netflix playback / subtitle acquisition.
 
-Do not treat the V9 historical results in `docs/v0.9.0-test-results.txt` as V10 test results. Codex must append actual environment versions, commands, pass / fail / skipped counts, and sanitized diagnostics after execution.
+Important:
+- All Google responses in automated server tests are mocked. Do not describe them as live Google tests.
+- Browser local translator tests use a mocked Translator API. They do not prove the user's Chrome build supports a particular language pair.
+- Existing V9 historical metrics remain historical and are not V10.1 live latency measurements.
