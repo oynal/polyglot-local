@@ -1,99 +1,79 @@
-# Polyglot Local V10.1
+# Polyglot Local
 
-![Version](https://img.shields.io/badge/version-0.10.1-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+**用 Chrome 看雙語網頁、YouTube 和 Netflix 字幕，也能框選圖片翻譯。** 網頁和字幕可以各自選用 Chrome 本機翻譯、Google 免費翻譯或 ChatGPT。想在不登入 ChatGPT 的情況下試用，可以先從 Chrome 本機翻譯開始。
 
-A local-first Chrome extension for bilingual web pages and YouTube / Netflix native subtitles, with three selectable engines for text translation: ChatGPT GPT, Google Free, and Chrome's on-device Translator API. Image / comic OCR remains GPT-powered.
+[**下載最新版（macOS／Windows）**](https://oynal.github.io/polyglot-local/) · [English](README.en.md) · [回報問題](https://github.com/oynal/polyglot-local/issues/new/choose)
 
-**Development preview / 開發預覽版** · [繁體中文](README.zh-TW.md) · [V10.1 specification](docs/V10_SPEC.md) · [Codex handoff](CODEX_V10_1_HANDOFF.md)
+![開發預覽版 v0.10.1](https://img.shields.io/badge/preview-v0.10.1-176a62) ![授權 MIT](https://img.shields.io/badge/license-MIT-blue)
 
-## V10.1 highlights
+![雙語顯示示意。網頁在每段原文下方放譯文，影片字幕同時顯示原文與譯文。](docs/images/bilingual.png)
 
-- **Independent page and subtitle providers:** choose ChatGPT GPT, Google Free, or Chrome Local separately for web-page and video-subtitle translation.
-- **GPT-only image OCR:** selected image / comic regions still use a vision-capable GPT model; free text engines do not pretend to provide OCR.
-- **Three independent GPT model profiles:** Web, Subtitle, and Image retain separate model selections and separate `reasoning.effort` settings.
-- **Google Free:** no API key or ChatGPT subscription is needed. It uses Google's public web translation endpoint, not the official paid Google Cloud Translation API. It may be rate-limited or changed without notice; text is sent to Google over HTTPS.
-- **Chrome Local:** uses the browser's built-in Translator API. A language model is downloaded on first use; after it is ready, translation runs on-device. Chrome 138+ desktop is the documented baseline; language-pair availability varies.
-- **No automatic paid fallback:** Google Free errors do not silently switch to GPT or consume ChatGPT usage.
-- **V9 subtitle foundation retained:** YouTube / Netflix native subtitle capture, manual DevTools capture, timestamped cue parsing, rolling 120-second progressive pretranslation, live fallback, playback-aware scheduling, diagnostics, and native subtitle rendering.
+[選翻譯引擎](#選翻譯引擎) · [下載與安裝](#下載與安裝) · [使用方式](#使用方式) · [常見問題](#常見問題) · [隱私與用量](#隱私與用量)
 
-## Provider matrix
+## 你可以用它做什麼
 
-| Workload | GPT | Google Free | Chrome Local |
-| --- | --- | --- | --- |
-| Web pages / selected text | Yes | Yes | Yes |
-| YouTube / Netflix subtitles | Yes | Yes | Yes |
-| Image / comic OCR | Yes | No | No |
-| ChatGPT login required | Yes | No | No |
-| Translation text leaves device | To OpenAI | To Google | No, after model download |
+- **讀外文文章**：翻譯主要內容或整個頁面，可切換原文、僅譯文或雙語對照。只想查一句時，先選取文字再執行翻譯。
+- **看外語影片**：在 YouTube 或 Netflix 開啟原生字幕，使用擴充功能顯示雙語。讀得到帶時間戳的字幕時，會優先預譯接下來的片段。
+- **讀圖片或漫畫**：框選可見區域，使用支援影像的 GPT 模型辨識原文與翻譯，結果顯示在頁面上。
+- **依用途調整 GPT**：網頁、字幕、圖片各自選模型和推理強度。可用級別依模型而定，選「模型預設」會沿用服務端設定。
 
-## Installation
+## 選翻譯引擎
 
-1. Extract the complete project. Install [Node.js 22 or newer](https://nodejs.org/). No `npm install` is required.
-2. If using GPT or Google Free, run `node server/server.mjs` from the project root. Keep the terminal open. The companion service binds only to `127.0.0.1:18765` and prints a local pairing code.
-3. Open `chrome://extensions/`, enable Developer mode, choose **Load unpacked**, and select the `extension/` directory.
-4. If using GPT or Google Free, open extension options and save the local pairing code.
-5. If using GPT, choose **Continue with ChatGPT**. Confirm the sign-in page is on the official `auth.openai.com` domain and complete authorization.
-6. Open the extension popup and select a provider independently for Web and Video subtitles.
-7. For Chrome Local, select the source language and click **Prepare Chrome Local Translator**. The first use may download a language model. After preparation, page and subtitle translation can work without the companion service or ChatGPT login.
-8. For GPT, refresh the available model list and configure independent model / reasoning settings for Web, Subtitle, and Image. The image model must support image input.
-9. Reload YouTube / Netflix after loading the extension, enable native captions, and select bilingual or translated-only mode.
+| 引擎 | 網頁與字幕 | 圖片 | 使用條件 | 翻譯內容送往 |
+| --- | --- | --- | --- | --- |
+| Chrome 本機翻譯 | 支援 | — | 相容的桌面版 Chrome，首次準備語言模型 | 準備完成後在裝置上處理 |
+| Google 免費翻譯 | 支援 | — | 啟動本機服務並配對，無需 ChatGPT 登入或 API Key | Google |
+| ChatGPT GPT | 支援 | 支援 | 啟動本機服務、配對、登入並授權符合資格的 ChatGPT 方案 | OpenAI |
 
-## GPT model and reasoning settings
+Google 免費翻譯使用非正式端點，可能限流或失效。Chrome 本機引擎取決於瀏覽器、裝置與語言組合。網頁與字幕的引擎可以獨立切換，翻譯失敗時不會自動切到其他引擎。
 
-| Workload | Independent model | Independent reasoning effort |
-| --- | --- | --- |
-| Web pages and selected text | Yes | Yes |
-| Video subtitles | Yes | Yes |
-| Image / comic OCR | Yes | Yes |
+## 下載與安裝
 
-Reasoning effort is sent as `reasoning: { effort: "..." }` in the Responses API request. Model support differs. Explicit catalogue capability metadata takes precedence; conservative documented model-family fallbacks are used where available. Unknown models expose Model default only. Unsupported values are hidden. Higher effort can increase token usage and latency. ChatGPT plan usage is limited and depends on account / model allowances.
+1. 到[下載頁](https://oynal.github.io/polyglot-local/)選擇對應版本，解壓整個 ZIP。Mac 可在「關於這台 Mac」查看是 Apple 晶片還是 Intel。Windows 可在「設定 → 系統 → 關於」查看系統類型。
+2. 如果要用 **GPT 或 Google 免費翻譯**，macOS 雙擊 `Start Polyglot Local.command`，Windows 雙擊 `Start Polyglot Local.cmd`。下載包內含 Node.js。讓啟動視窗保持開啟，並保管好視窗顯示的配對碼。
+3. 在 Chrome 開啟 `chrome://extensions/`，啟用**開發人員模式**，按**載入未封裝項目**並選取解壓資料夾裡的 `extension`。載入後可從 Chrome 工具列的拼圖選單釘選 Polyglot Local。
+4. GPT 或 Google 免費翻譯使用者請到擴充功能設定頁貼上配對碼並儲存。使用 GPT 時，再點 **Continue with ChatGPT**，完成授權後按「取得／更新可用模型」。
+5. 只用 **Chrome 本機翻譯**時，從選單指定網頁或字幕引擎及原文、目標語言，點「準備 Chrome 本機翻譯」，再依頁面提示準備語言模型。模型就緒後即可開始翻譯。
 
-## Free engine limitations
+目前透過 GitHub 下載並手動載入 Chrome。若你從原始碼安裝，可用 Node.js 22 以上在專案根目錄執行 `node server/server.mjs`，無須執行 `npm install`。更新時可沿用同一個擴充功能資料夾，再到管理頁按重新載入。
 
-### Google Free
+## 使用方式
 
-- Uses `https://translate.googleapis.com/translate_a/single`, an unauthenticated public web endpoint. This is not the supported Google Cloud Translation API and has no Cloud API SLA.
-- No API key or ChatGPT subscription is required. The endpoint may rate-limit, block, or change without notice.
-- Text is sent to Google over HTTPS. Do not use for confidential or regulated content.
-- HTTP errors and rate limits are surfaced to the user. There is no automatic GPT / paid fallback.
-- The local Node.js companion service is required to call this endpoint from the extension.
+<details>
+<summary>查看擴充功能選單示例</summary>
 
-### Chrome Local
+![擴充功能選單，含網頁和字幕的引擎選項及翻譯控制。](docs/images/popup.png)
 
-- Uses the built-in `Translator` API. The documented baseline is Chrome 138+ on desktop; Chrome mobile is not supported by this API. Other browsers are not guaranteed.
-- Available language pairs depend on Chrome's downloaded model support. First use may download a model.
-- Once downloaded, translation runs on-device; translation text is not sent to Google or OpenAI.
-- Each tab needs to prepare the local translator. Changing the source or target language requires preparing it again.
-- It is a task-specific translation model, not a GPT reasoning model, and it does not provide image OCR.
+</details>
 
-## Subtitle behaviour and compatibility
+### 設定 GPT 模型與推理強度
 
-V10.1 preserves the V9 subtitle acquisition and rendering implementation. The rolling 120-second lookahead is a scheduling target, not a guarantee that the entire future window is always filled. If a readable native subtitle track cannot be acquired, the optional live fallback can translate visible captions with additional delay. No DRM circumvention, video/audio extraction, cookie collection, or playback-manifest rewriting is implemented.
+在設定頁的「三組 GPT 模型與推理強度」中，為網頁、影片字幕與圖片分別選擇模型。圖片設定會標示可確認的影像能力。字幕若重視速度，可先試模型支援的較低推理強度，再依譯文調整。較高推理強度可能增加等待時間和用量。
 
-The project owner reported successful YouTube and Netflix use with V9. That report is not a guarantee for every video, language, region, account, or future platform change. Disney+, Prime Video, Apple TV+, and Max do not have dedicated adapters in this release.
+![設定頁中的網頁、字幕與圖片模型選項。示例模型名稱僅供畫面展示。](docs/images/options.png)
 
-## Usage, privacy, and limitations
+## 常見問題
 
-- GPT requests use the user's own eligible ChatGPT authorization. The application does not use API keys, buy credits, or silently change providers.
-- Google Free sends only the requested text to Google's public endpoint when explicitly selected. It may be rate-limited.
-- Chrome Local performs translation on-device after its model is downloaded.
-- OAuth tokens are stored locally in `~/.polyglot-local/state.json`. The persistent translation cache is stored in `~/.polyglot-local/translations-v4.json`. These files are not application-encrypted. Cache entries can contain translated text; clear them from the options page.
-- The service is loopback-only and requires a local pairing code for GPT and Google Free. Do not expose it to a public network or share the pairing code / state file.
-- Image translation requires a vision-capable GPT model. Manga text erasure and typesetting are not implemented.
+| 情況 | 可以怎麼做 |
+| --- | --- |
+| 顯示「本機服務尚未連線」 | 確認啟動視窗還開著，並重新確認擴充功能設定中的配對碼。若只用 Chrome 本機引擎，可以直接準備語言模型。 |
+| Chrome 本機翻譯還沒就緒 | 在當前分頁重新準備模型，並確認選對原文和目標語言。更換語言後需重新準備。 |
+| Google 免費翻譯出現 429 | 這是端點限流。稍後再試，或手動切換至其他引擎。 |
+| 影片有原文但沒有譯文 | 檢查已選字幕引擎、已開啟原生字幕，並在「字幕擷取診斷」查看讀到的字幕句數。YouTube 可以試開原生逐字稿後點「重試字幕擷取」。 |
+| 字幕比影片慢一拍 | 可讀取字幕軌時，程式會以接下來約 120 秒為預譯排程目標。無法預讀時，即時備援需等待翻譯。關閉備援後，未取得譯文的字幕會保留原文。 |
+| 想關掉頁面浮動工具列 | 在擴充功能選單取消勾選「顯示浮動工具列與網頁翻譯進度框」，設定會保留。 |
 
-See [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md), and [V10.1 specification](docs/V10_SPEC.md).
+YouTube／Netflix 的字幕取得情況可能因影片、語言、地區和播放器更新而異。Disney+ 等其他平台目前沒有專用適配。若回報問題，請附 Chrome 版本、作業系統、使用的引擎與已遮蔽私人資料的診斷畫面。
 
-## Development and verification
+## 隱私與用量
 
-```bash
-node --test tests/*.test.mjs
-for f in extension/*.js server/*.mjs tests/*.mjs; do node --check "$f" || exit 1; done
-python tests/local_mock.py
-python tests/browser_mock.py
-```
+- 你選擇 GPT 或 Google 免費服務並啟動翻譯後，相關文字會送往對應服務。框選圖片會送往 OpenAI。
+- GPT 使用你自己的 ChatGPT 方案授權。使用額度有限，也可能依你的帳號設定消耗點數。
+- 本機配對碼、OAuth 憑證和可持久化的翻譯快取保存在你的裝置。請勿分享配對碼、`state.json`、快取、Cookie 或包含簽章的字幕網址。
+- 詳見[隱私說明](PRIVACY.md)及[安全說明](SECURITY.md)。
 
-The loopback integration test uses port `18765`; stop any already-running Polyglot Local service before running the test suite. Browser mocks require Python, Playwright, and Chromium. `test-results.txt` records the checks actually run in the authoring environment; live ChatGPT / Google / YouTube / Netflix verification must be recorded separately by the user / Codex.
+## 開發與貢獻
 
-## License and affiliation
+後端以 Node.js 內建模組執行。在專案根目錄執行 `node --test tests/*.test.mjs` 可驗證本機服務、GPT 參數與免費引擎。測試需要使用本機 `18765` 埠，請先停止正在執行的開發服務。播放器模擬測試與實站字幕驗證的範圍不同。
 
-MIT. Independent project; not affiliated with OpenAI, ChatGPT, Google, YouTube, Netflix, Disney, or Immersive Translate. All service usage remains subject to the applicable provider terms.
+[貢獻指南](CONTRIBUTING.md) · [版本紀錄](CHANGELOG.md) · [MIT 授權](LICENSE)
